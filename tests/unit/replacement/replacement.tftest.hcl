@@ -17,7 +17,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "modtm" {}
 mock_provider "random" {
   mock_resource "random_uuid" {
     defaults = {
@@ -72,6 +71,7 @@ variables {
   parent_id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
   data_location    = "United States"
   enable_telemetry = false
+  location         = "eastus"
 
   role_assignments = {
     generated = {
@@ -92,6 +92,12 @@ variables {
 
 run "baseline" {
   command = apply
+
+  # The root no longer declares `random`, so pass the mock explicitly to the interfaces module.
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 
   override_resource {
     target = azapi_resource.role_assignment["generated"]

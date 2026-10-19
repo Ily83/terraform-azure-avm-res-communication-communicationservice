@@ -13,9 +13,13 @@ mock_provider "azapi" {
       }
     }
   }
+  mock_data "azapi_client_config" {
+    defaults = {
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
 
-mock_provider "modtm" {}
 mock_provider "random" {
   mock_resource "random_uuid" {
     defaults = {
@@ -100,6 +104,13 @@ run "defaults" {
     condition     = azapi_resource.this.ignore_body_changes == null
     error_message = "An empty `ignore_body_changes` list must collapse to null."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
+  variables {
+    location = "eastus"
+  }
 }
 
 run "outputs" {
@@ -129,6 +140,13 @@ run "outputs" {
     condition     = output.system_assigned_mi_principal_id == "00000000-0000-0000-0000-000000000009"
     error_message = "`system_assigned_mi_principal_id` must expose `identity.principalId`."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
+  variables {
+    location = "eastus"
+  }
 }
 
 run "linked_domains_and_settings" {
@@ -141,6 +159,7 @@ run "linked_domains_and_settings" {
     ]
     disable_local_auth    = false
     public_network_access = "Disabled"
+    location              = "eastus"
   }
 
   assert {
@@ -160,6 +179,10 @@ run "linked_domains_and_settings" {
     condition     = azapi_resource.this.body.properties.publicNetworkAccess == "Disabled"
     error_message = "`public_network_access` must map to `properties.publicNetworkAccess`."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "system_and_user_assigned_identity" {
@@ -170,6 +193,7 @@ run "system_and_user_assigned_identity" {
       system_assigned            = true
       user_assigned_resource_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"]
     }
+    location = "eastus"
   }
 
   assert {
@@ -181,6 +205,10 @@ run "system_and_user_assigned_identity" {
     condition     = azapi_resource.this.identity[0].identity_ids == tolist(["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"])
     error_message = "User-assigned identity IDs must be passed to the identity block."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "system_assigned_identity_only" {
@@ -190,11 +218,16 @@ run "system_assigned_identity_only" {
     managed_identities = {
       system_assigned = true
     }
+    location = "eastus"
   }
 
   assert {
     condition     = azapi_resource.this.identity[0].type == "SystemAssigned"
     error_message = "Only the system-assigned identity must be configured."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -205,6 +238,7 @@ run "lock_is_created_when_requested" {
     lock = {
       kind = "CanNotDelete"
     }
+    location = "eastus"
   }
 
   assert {
@@ -220,6 +254,10 @@ run "lock_is_created_when_requested" {
   assert {
     condition     = azapi_resource.lock["lock"].body.properties.level == "CanNotDelete"
     error_message = "The lock level must match `lock.kind`."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -238,6 +276,7 @@ run "diagnostic_settings" {
         storage_account_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/sttest"
       }
     }
+    location = "eastus"
   }
 
   assert {
@@ -259,6 +298,10 @@ run "diagnostic_settings" {
     condition     = azapi_resource.diagnostic_setting["law"].body.properties.logs[0].categoryGroup == "allLogs" && azapi_resource.diagnostic_setting["law"].body.properties.metrics[0].category == "AllMetrics"
     error_message = "Log category groups and metric categories must be passed to the diagnostic setting."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "role_assignments" {
@@ -276,6 +319,7 @@ run "role_assignments" {
         role_definition_id_or_name = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
       }
     }
+    location = "eastus"
   }
 
   assert {
@@ -298,6 +342,10 @@ run "role_assignments" {
     condition     = azapi_resource.role_assignment["explicit"].name == "22222222-2222-4222-8222-222222222222"
     error_message = "A caller-supplied role assignment GUID must be preserved."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "resource_types_can_be_overridden" {
@@ -307,11 +355,16 @@ run "resource_types_can_be_overridden" {
     resource_types = {
       communication_communication_services = "Microsoft.Communication/communicationServices@2025-09-01"
     }
+    location = "eastus"
   }
 
   assert {
     condition     = azapi_resource.this.type == "Microsoft.Communication/communicationServices@2025-09-01"
     error_message = "`resource_types` should control the API version used for the Communication Service."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -323,9 +376,14 @@ run "ignore_body_changes_rejects_empty_paths" {
     ignore_body_changes = {
       communication_communication_services = [" "]
     }
+    location = "eastus"
   }
 
   expect_failures = [var.ignore_body_changes]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "parent_id_rejects_a_non_resource_group_id" {
@@ -333,19 +391,29 @@ run "parent_id_rejects_a_non_resource_group_id" {
 
   variables {
     parent_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    location  = "eastus"
   }
 
   expect_failures = [var.parent_id]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "name_rejects_invalid_characters" {
   command = plan
 
   variables {
-    name = "acs.test"
+    name     = "acs.test"
+    location = "eastus"
   }
 
   expect_failures = [var.name]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "linked_domain_resource_ids_rejects_non_domain_ids" {
@@ -353,9 +421,14 @@ run "linked_domain_resource_ids_rejects_non_domain_ids" {
 
   variables {
     linked_domain_resource_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Communication/emailServices/ecs-test"]
+    location                   = "eastus"
   }
 
   expect_failures = [var.linked_domain_resource_ids]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "linked_domain_resource_ids_rejects_duplicates" {
@@ -366,9 +439,14 @@ run "linked_domain_resource_ids_rejects_duplicates" {
       "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Communication/emailServices/ecs-test/domains/example.com",
       "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Communication/emailServices/ecs-test/domains/EXAMPLE.com",
     ]
+    location = "eastus"
   }
 
   expect_failures = [var.linked_domain_resource_ids]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "public_network_access_rejects_unknown_values" {
@@ -376,7 +454,12 @@ run "public_network_access_rejects_unknown_values" {
 
   variables {
     public_network_access = "Open"
+    location              = "eastus"
   }
 
   expect_failures = [var.public_network_access]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }

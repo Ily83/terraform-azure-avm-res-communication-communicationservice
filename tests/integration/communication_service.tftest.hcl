@@ -28,6 +28,7 @@ run "create_communication_service" {
     parent_id                  = run.setup.parent_id
     data_location              = run.setup.data_location
     disable_local_auth         = true
+    location                   = run.setup.location
     linked_domain_resource_ids = [run.setup.linked_domain_resource_id]
     managed_identities = {
       system_assigned            = true
@@ -96,6 +97,7 @@ run "unlink_domains_in_place" {
     parent_id          = run.setup.parent_id
     data_location      = run.setup.data_location
     disable_local_auth = true
+    location           = run.setup.location
   }
 
   assert {

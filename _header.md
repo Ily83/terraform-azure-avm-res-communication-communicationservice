@@ -23,6 +23,7 @@ module "communication_service" {
   name                       = "acs-example"
   parent_id                  = azapi_resource.resource_group.id
   data_location              = "Switzerland"
+  location                   = "switzerlandnorth" # telemetry deployment region only
   linked_domain_resource_ids = values(module.email.domain_resource_ids)
 }
 ```

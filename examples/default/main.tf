@@ -18,8 +18,9 @@ resource "azapi_resource" "resource_group" {
 # The Email Communication Service supplies the Azure managed domain that is linked below.
 # Its `data_location` must match the Communication Service.
 module "email" {
-  source  = "Azure/avm-res-communication-emailservice/azurerm"
-  version = "0.3.0"
+  source    = "Azure/avm-res-communication-emailservice/azurerm"
+  version   = "0.3.0"
+  providers = { modtm = modtm }
 
   data_location = "Switzerland"
   location      = azapi_resource.resource_group.location
@@ -37,8 +38,12 @@ module "email" {
 # This is the module call
 module "test" {
   source = "../../"
+  providers = {
+    azapi = azapi
+  }
 
   data_location              = "Switzerland"
+  location                   = var.location
   name                       = "acs-${random_string.name_suffix.result}"
   parent_id                  = azapi_resource.resource_group.id
   enable_telemetry           = var.enable_telemetry # see variables.tf

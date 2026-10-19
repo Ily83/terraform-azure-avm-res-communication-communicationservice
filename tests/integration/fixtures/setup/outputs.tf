@@ -10,6 +10,10 @@ output "linked_domain_resource_id" {
   value = azapi_resource.email_domain.id
 }
 
+output "location" {
+  value = azapi_resource.resource_group.location
+}
+
 output "parent_id" {
   value = azapi_resource.resource_group.id
 }
